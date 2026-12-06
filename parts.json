@@ -1,0 +1,348 @@
+{
+  "device": {
+    "name": "Project Kavach",
+    "devanagari": "कवच",
+    "meaning": "Kavach means armour.",
+    "tagline": "A bangle that calls for help when she can't.",
+    "summary": "Project Kavach is a wearable SOS bangle. One press of the pearl button sends an SOS text with her live GPS location to her saved close ones, then calls them so they can hear what is happening around her. It has its own SIM and its own GPS, so it works even when her phone is snatched, switched off or out of internet.",
+    "version": "Prototype v1"
+  },
+  "problem": [
+    {
+      "title": "The phone is the first thing taken",
+      "body": "Most safety apps live on the phone. In a snatching, a kidnapping attempt or a struggle, the phone is grabbed, thrown or switched off first, and the safety app goes with it."
+    },
+    {
+      "title": "Unlocking takes too long",
+      "body": "Finding the phone, unlocking it, opening an app and typing an address takes time a woman under threat does not have, and the attacker can see her doing it."
+    },
+    {
+      "title": "No internet, no help",
+      "body": "App-based SOS needs mobile data. On a highway, in a cab or in a basement the data drops, and the alert never leaves."
+    },
+    {
+      "title": "Gadgets look like gadgets",
+      "body": "A panic device that looks like a panic device gets noticed and pulled off. Help has to look like something she would wear anyway."
+    }
+  ],
+  "answer": [
+    "Its own SIM: sends SMS and calls over the GSM network, with no phone and no internet.",
+    "Its own GPS: every alert carries a Google Maps link to where she is.",
+    "One hidden press: the pearl is the button, and nobody can tell it apart from jewellery.",
+    "Open line: the bangle calls her close one, who can hear her surroundings through its microphone."
+  ],
+  "flow": [
+    { "id": "press", "title": "She presses the pearl", "body": "A long press (about 2 seconds) on the SOS button. A short press does nothing, so it can't fire by accident.", "part": "buttons" },
+    { "id": "wake", "title": "The Nano takes over", "body": "The Arduino Nano reads the button, checks the Silent / Siren switch and starts the SOS routine.", "part": "nano" },
+    { "id": "locate", "title": "GPS finds her", "body": "The NEO-6M reads satellites through the ceramic antenna and gives latitude and longitude. If there is no fix yet, the last known position is sent.", "part": "gps" },
+    { "id": "send", "title": "SIM800L sends the SOS", "body": "The SIM800L texts every saved contact: KAVACH SOS, her name, a Google Maps link, and battery level.", "part": "sim800l" },
+    { "id": "alarm", "title": "Their phones go off", "body": "This app spots the SOS text and takes over the screen with an alarm, her location, and one-tap call buttons.", "part": null },
+    { "id": "call", "title": "The line opens", "body": "The bangle calls the first contact. The microphone lets them hear what is happening, and they can speak through the mini speaker.", "part": "mic" },
+    { "id": "repeat", "title": "Location keeps coming", "body": "A fresh location SMS goes out every 2 minutes until she holds the cancel button to send 'I am safe'.", "part": "gps" }
+  ],
+  "groups": [
+    { "id": "brain", "name": "Brain" },
+    { "id": "signal", "name": "Calling & SMS" },
+    { "id": "location", "name": "Location" },
+    { "id": "voice", "name": "Voice" },
+    { "id": "power", "name": "Power" },
+    { "id": "controls", "name": "Controls" },
+    { "id": "final", "name": "Final design" }
+  ],
+  "parts": [
+    {
+      "id": "nano",
+      "name": "Arduino Nano",
+      "group": "brain",
+      "role": "The brain. It reads the buttons, talks to GPS and GSM, and runs the SOS routine.",
+      "how": "The Nano is a small board built around the ATmega328P microcontroller. Its program (the Kavach firmware) runs in a loop: it watches the SOS and cancel buttons, keeps reading GPS sentences in the background, and when SOS is triggered it sends AT commands to the SIM800L to text and call the saved contacts. Contacts and the wearer's name are kept in its EEPROM, so they survive power off.",
+      "inKavach": "Starts and controls every step of an SOS, and answers STATUS requests from the app with battery, GPS and signal readings.",
+      "specs": [
+        ["Microcontroller", "ATmega328P"],
+        ["Clock", "16 MHz"],
+        ["Flash", "32 KB (2 KB used by bootloader)"],
+        ["SRAM / EEPROM", "2 KB / 1 KB"],
+        ["Logic level", "5 V"],
+        ["I/O", "14 digital, 8 analog inputs"],
+        ["Programming", "Mini-USB"]
+      ],
+      "wiring": [
+        ["D2 / D3", "SIM800L TX / RX (software serial)"],
+        ["D8 / D9", "GPS TX / RX (software serial)"],
+        ["D4", "SOS push button (to GND)"],
+        ["D5", "Cancel push button (to GND)"],
+        ["D6", "Silent / Siren latching switch"],
+        ["A0", "Battery voltage (through a divider)"]
+      ],
+      "ifFails": "Nothing happens on SOS and the board LED is off: check the power rocker switch, the DC-DC output (should read 5 V) and the Mini-USB cable when testing.",
+      "final": "Shrinks to a bare ATmega328P (or a low-power chip) on a custom curved PCB hidden inside the bangle."
+    },
+    {
+      "id": "sim800l",
+      "name": "SIM800L GSM module",
+      "group": "signal",
+      "role": "The bangle's own phone. It sends the SOS SMS and makes the emergency call.",
+      "how": "The SIM800L is a tiny 2G GSM/GPRS modem with its own SIM card slot. The Nano talks to it over serial using AT commands: AT+CMGS sends a text, ATD calls a number, AT+CSQ reports signal strength. Because it has its own SIM, the alert goes out over the mobile network directly, without the wearer's phone and without internet.",
+      "inKavach": "Sends KAVACH SOS texts with a Google Maps link to every saved contact, calls the first contact with an open mic, and receives setup commands from this app.",
+      "specs": [
+        ["Network", "2G GSM / GPRS, quad-band 850/900/1800/1900 MHz"],
+        ["Supply", "3.4 V to 4.4 V"],
+        ["Peak current", "Up to 2 A bursts while transmitting"],
+        ["Interface", "UART, AT commands"],
+        ["SIM", "Micro-SIM"],
+        ["Audio", "MIC and SPK pins for a call"]
+      ],
+      "wiring": [
+        ["TXD / RXD", "Nano D2 / D3"],
+        ["VCC", "Battery (3.7 V to 4.2 V), with a large capacitor close by"],
+        ["MIC+ / MIC-", "Electret microphone"],
+        ["SPK+ / SPK-", "Mini speaker"],
+        ["ANT", "Spring GSM antenna"]
+      ],
+      "ifFails": "If the red LED blinks fast (about once a second) it has not found the network: check the SIM is 2G-capable (Airtel / Vi work, Jio does not), the antenna is attached and the battery can give 2 A bursts. If the module keeps rebooting, the supply voltage is dropping.",
+      "final": "Moves to an embedded LTE-M / NB-IoT modem with an eSIM, because 2G networks are being shut down."
+    },
+    {
+      "id": "gsm_antenna",
+      "name": "GSM antenna",
+      "group": "signal",
+      "role": "Lets the SIM800L reach the mobile tower.",
+      "how": "A helical (spring) antenna is a coiled wire tuned to the GSM frequency bands. The coil makes it physically short while still resonating at the right frequency. Without it the SIM800L can barely hear the tower and messages fail.",
+      "inKavach": "Makes sure the SOS SMS and call actually reach the network, even from inside a bag or a vehicle.",
+      "specs": [
+        ["Type", "Helical spring antenna"],
+        ["Bands", "GSM 850 / 900 / 1800 / 1900 MHz"],
+        ["Connection", "Soldered to the SIM800L ANT pad"]
+      ],
+      "wiring": [["Feed", "SIM800L ANT pad"]],
+      "ifFails": "Low signal (AT+CSQ below 10) or failed sends: check the antenna joint and keep it away from the battery and metal.",
+      "final": "Becomes a flexible antenna laid along the inside of the bangle, matched to the metal shell."
+    },
+    {
+      "id": "gps",
+      "name": "GPS module (NEO-6M)",
+      "group": "location",
+      "role": "Finds exactly where she is.",
+      "how": "The u-blox NEO-6M listens to signals from GPS satellites and works out its position from how long each signal took to arrive. It streams standard NMEA sentences (like $GPRMC) to the Nano over serial at 9600 baud. A small backup battery on the board remembers the satellites, so the next fix comes back in seconds.",
+      "inKavach": "Every SOS text includes a Google Maps link built from the latest latitude and longitude, and a new location is sent every 2 minutes during an SOS.",
+      "specs": [
+        ["Receiver", "u-blox NEO-6M, 50 channels"],
+        ["Accuracy", "About 2.5 m in open sky"],
+        ["Cold / hot start", "About 27 s / about 1 s"],
+        ["Output", "NMEA over UART, 9600 baud"],
+        ["Supply", "3.3 V to 5 V (board regulator)"]
+      ],
+      "wiring": [
+        ["TX / RX", "Nano D8 / D9"],
+        ["VCC / GND", "5 V rail from the DC-DC converter"]
+      ],
+      "ifFails": "No fix indoors is normal: GPS needs a view of the sky. If the board LED never blinks outdoors after 1 to 2 minutes, check the antenna connector and the 5 V supply.",
+      "final": "A combined GNSS chip (GPS + NavIC + GLONASS) for faster, more accurate fixes in Indian cities."
+    },
+    {
+      "id": "gps_antenna",
+      "name": "GPS ceramic antenna",
+      "group": "location",
+      "role": "Catches the faint satellite signals.",
+      "how": "A ceramic patch antenna is a small square of ceramic with a metal patch on top, tuned to the GPS L1 frequency (1575.42 MHz). It works best facing the sky, which is why it sits on the outer face of the band.",
+      "inKavach": "Gives the NEO-6M a strong enough signal to get a fix quickly when the SOS is pressed.",
+      "specs": [
+        ["Type", "Passive ceramic patch"],
+        ["Frequency", "GPS L1, 1575.42 MHz"],
+        ["Size", "About 25 x 25 mm"]
+      ],
+      "wiring": [["Connector", "u.FL / IPEX to the NEO-6M"]],
+      "ifFails": "Slow or no fix: make sure it faces outwards and is not covered by metal or the battery.",
+      "final": "Sits under the glass window on the top of the bangle, where 'GPS SENSOR' is engraved."
+    },
+    {
+      "id": "buttons",
+      "name": "Push buttons",
+      "group": "controls",
+      "role": "The trigger. Black is SOS, blue is cancel (I am safe).",
+      "how": "Tactile push buttons close a circuit while pressed. Each is wired between a Nano pin and ground, with the Nano's internal pull-up resistor, so the pin reads LOW when pressed. The firmware only reacts to a long press (about 2 seconds) and ignores the bounce of the metal contacts.",
+      "inKavach": "Hold SOS for 2 seconds to start an alert. Hold cancel for 3 seconds to stop it and send 'I am safe' to everyone.",
+      "specs": [
+        ["Type", "Momentary tactile switch"],
+        ["SOS", "Long press, about 2 s"],
+        ["Cancel", "Long press, about 3 s"]
+      ],
+      "wiring": [
+        ["SOS", "Nano D4 to GND (internal pull-up)"],
+        ["Cancel", "Nano D5 to GND (internal pull-up)"]
+      ],
+      "ifFails": "If SOS fires by itself, a wire is shorting to ground. If it never fires, check the button with the app's TEST command.",
+      "final": "The SOS button hides under the pearl. Cancel becomes a hidden press on the clasp."
+    },
+    {
+      "id": "mic",
+      "name": "Microphone",
+      "group": "voice",
+      "role": "Lets her close ones hear what is happening.",
+      "how": "An electret condenser microphone turns sound into a small electrical signal. It connects straight to the SIM800L's MIC pins, so during the emergency call the guardian hears the surroundings live, as on a normal phone call.",
+      "inKavach": "When the bangle calls the first contact, the guardian hears voices, vehicles and places, which helps them understand the situation and tell the police.",
+      "specs": [
+        ["Type", "Electret condenser microphone"],
+        ["Connection", "SIM800L MIC+ / MIC-"]
+      ],
+      "wiring": [["MIC+ / MIC-", "SIM800L"]],
+      "ifFails": "Guardian hears nothing on the call: check the polarity of the two mic wires.",
+      "final": "A tiny MEMS microphone behind a pin-hole in the engraving."
+    },
+    {
+      "id": "speaker",
+      "name": "Mini speaker",
+      "group": "voice",
+      "role": "Lets her hear her close one, and can sound a siren.",
+      "how": "A small 8 ohm speaker connected to the SIM800L's SPK pins plays the guardian's voice during the call. In Siren mode the Nano also uses it to play a loud alarm tone to draw attention.",
+      "inKavach": "Two-way call audio, a confirmation beep when SOS is sent, and an optional siren.",
+      "specs": [
+        ["Type", "Small 8 ohm speaker"],
+        ["Connection", "SIM800L SPK+ / SPK-"]
+      ],
+      "wiring": [["SPK+ / SPK-", "SIM800L"]],
+      "ifFails": "No sound on the call: check the speaker wires and the call volume (AT+CLVL).",
+      "final": "A thin piezo or micro-speaker under the clasp."
+    },
+    {
+      "id": "dcdc",
+      "name": "DC-DC converter",
+      "group": "power",
+      "role": "Turns the battery's 3.7 V into a steady 5 V.",
+      "how": "A switching DC-DC converter changes one voltage into another with very little energy lost as heat. The blue trimmer on the board sets the output. It keeps the Nano and GPS on a steady 5 V while the LiPo voltage falls from 4.2 V (full) to about 3.3 V (empty).",
+      "inKavach": "Stable power for the electronics, so nothing resets in the middle of an SOS.",
+      "specs": [
+        ["Type", "Adjustable switching DC-DC converter"],
+        ["Input", "Single-cell LiPo, 3.3 V to 4.2 V"],
+        ["Output", "Set to 5 V for the Nano and GPS"]
+      ],
+      "wiring": [
+        ["IN", "LiPo through the power switch"],
+        ["OUT", "Nano 5V pin and GPS VCC"]
+      ],
+      "ifFails": "Nano resets or GPS keeps losing power: measure OUT with a multimeter and turn the trimmer back to 5 V.",
+      "final": "Built into a single power-management chip on the custom PCB, together with the charger."
+    },
+    {
+      "id": "battery",
+      "name": "LiPo battery",
+      "group": "power",
+      "role": "Powers the whole bangle.",
+      "how": "A lithium polymer cell stores energy in a flat, light pouch that fits the curve of the band. It can deliver the 2 A bursts the SIM800L needs when it transmits. The Nano reads its voltage on A0 and reports battery level in every SOS and STATUS reply.",
+      "inKavach": "Runs the device all day, and every SOS text tells the guardian how much battery is left.",
+      "specs": [
+        ["Chemistry", "Lithium polymer, single cell"],
+        ["Voltage", "3.7 V nominal, 4.2 V full"],
+        ["Reported as", "Percentage in SOS and STATUS"]
+      ],
+      "wiring": [["+ / -", "Power rocker switch, then DC-DC converter and SIM800L"]],
+      "ifFails": "Charge it when the app shows battery below 20%. Never puncture or bend a LiPo pouch.",
+      "final": "A curved LiPo cell shaped to the bangle, charged wirelessly or through a hidden magnetic pin."
+    },
+    {
+      "id": "rocker",
+      "name": "Power rocker switch",
+      "group": "controls",
+      "role": "The main on / off switch.",
+      "how": "A rocker switch physically connects or cuts the battery from the rest of the circuit. When it is off, nothing draws power, so the battery lasts while the bangle is stored.",
+      "inKavach": "Turns the whole device on before she steps out.",
+      "specs": [
+        ["Type", "SPST rocker switch"],
+        ["Position", "Battery + line"]
+      ],
+      "wiring": [["In series", "Between LiPo + and the DC-DC converter"]],
+      "ifFails": "Device dead with a charged battery: check the switch with a multimeter in continuity mode.",
+      "final": "Replaced by a sealed soft-power control: the device is always ready and sleeps when idle."
+    },
+    {
+      "id": "latch",
+      "name": "Latching switch",
+      "group": "controls",
+      "role": "Chooses Silent or Siren mode.",
+      "how": "A latching switch stays where it is put (unlike a push button that springs back). The Nano reads it on D6: in Silent mode the SOS goes out quietly so an attacker doesn't notice; in Siren mode the speaker also plays a loud alarm.",
+      "inKavach": "She decides beforehand whether an SOS should be secret or loud.",
+      "specs": [
+        ["Type", "Self-locking (latching) push switch"],
+        ["Modes", "Silent / Siren"]
+      ],
+      "wiring": [["D6", "Nano D6 to GND (internal pull-up)"]],
+      "ifFails": "Siren never sounds: check the switch reads LOW on D6 when latched.",
+      "final": "A setting in this app, sent to the bangle by SMS."
+    },
+    {
+      "id": "wiring",
+      "name": "Internal wiring",
+      "group": "power",
+      "role": "Carries power and signals between the modules.",
+      "how": "Insulated jumper wires connect the modules. Power lines carry battery current to the SIM800L and DC-DC; signal lines carry serial data between the Nano, GPS and SIM800L. Colours keep track of each line: red for power, black for ground, the rest for signals.",
+      "inKavach": "Holds the prototype together so each module can be tested and swapped on its own.",
+      "specs": [
+        ["Type", "Insulated jumper wires"],
+        ["Colours", "Red = power, black = ground, others = signals"]
+      ],
+      "wiring": [["All modules", "Soldered and glued in place"]],
+      "ifFails": "Random resets or a module dropping out usually means a loose joint: press each wire gently while the device is on.",
+      "final": "A single flexible PCB that follows the curve of the bangle, with no loose wires."
+    },
+    {
+      "id": "pearl",
+      "name": "Pearl SOS button",
+      "group": "final",
+      "role": "The SOS trigger, disguised as a pearl.",
+      "how": "In the final design the SOS push button sits under the pearl. Pressing and holding the pearl for 2 seconds starts an SOS. To anyone watching, she is just touching her bangle.",
+      "inKavach": "Makes the emergency trigger invisible and natural to reach with the other hand.",
+      "specs": [
+        ["Trigger", "Hold about 2 s"],
+        ["Setting", "Pavé-set bezel around the pearl"]
+      ],
+      "wiring": [["Under the pearl", "Tactile switch on the curved PCB"]],
+      "ifFails": "Concept part. Not on the prototype yet.",
+      "final": "Final design."
+    },
+    {
+      "id": "window",
+      "name": "GPS window",
+      "group": "final",
+      "role": "A glass window over the GPS board and antenna.",
+      "how": "Metal blocks satellite signals, so the GPS antenna needs an opening. The final bangle puts it under a clear window on top, engraved 'GPS SENSOR', which also shows off the electronics as part of the jewellery.",
+      "inKavach": "Keeps a clear view of the sky for fast location fixes inside a metal bangle.",
+      "specs": [
+        ["Material", "Clear glass or sapphire"],
+        ["Engraving", "GPS SENSOR"]
+      ],
+      "wiring": [["Under the window", "GNSS module and patch antenna"]],
+      "ifFails": "Concept part. Not on the prototype yet.",
+      "final": "Final design."
+    },
+    {
+      "id": "shell",
+      "name": "Engraved rose-gold shell",
+      "group": "final",
+      "role": "Makes it look like jewellery, not a gadget.",
+      "how": "The electronics live inside a hollow, engraved metal band with mother-of-pearl inlays. It looks like a traditional kada, so nobody guesses it is a safety device.",
+      "inKavach": "Discretion is protection: an attacker can't take what they don't notice.",
+      "specs": [
+        ["Finish", "Rose gold with filigree engraving"],
+        ["Inlay", "Mother of pearl"]
+      ],
+      "wiring": [["Inside", "Curved PCB, battery and antennas"]],
+      "ifFails": "Concept part. Not on the prototype yet.",
+      "final": "Final design."
+    },
+    {
+      "id": "claw",
+      "name": "Defence claw",
+      "group": "final",
+      "role": "A spring-loaded claw for a last-resort escape.",
+      "how": "A curved claw is held inside the band by a spring catch. Released, it swings out from the side of the bangle so she can defend herself and get away. It is the last line, after the SOS has already gone out.",
+      "inKavach": "Buys time to escape while help is on the way.",
+      "specs": [
+        ["Mechanism", "Spring catch, hinged claw"],
+        ["Stowed", "Flush with the band"]
+      ],
+      "wiring": [["Mechanical", "No electronics"]],
+      "ifFails": "Concept part. Not on the prototype yet. Check local laws on carrying a blade.",
+      "final": "Final design."
+    }
+  ]
+}

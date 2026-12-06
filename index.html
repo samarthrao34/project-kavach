@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Project Kavach · the SOS bangle</title>
+<meta name="description" content="Project Kavach is a wearable SOS bangle. One press of the pearl sends her live location to her close ones, even without her phone.">
+<meta name="theme-color" content="#120C0A">
+<meta property="og:title" content="Project Kavach · the SOS bangle">
+<meta property="og:description" content="A bangle that calls for help when she can't. Every part, explained.">
+<meta property="og:image" content="img/concept.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23120C0A'/%3E%3Cellipse cx='32' cy='30' rx='20' ry='13' fill='none' stroke='%23E9B39A' stroke-width='5'/%3E%3Ccircle cx='32' cy='42' r='6' fill='%23F4ECE4' stroke='%236B3E2E' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/cormorant-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="viewer.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#parts">Skip to the parts</a>
+
+<header class="hero">
+  <div class="hero-text">
+    <p class="mark"><span class="deva" lang="hi">कवच</span><span class="mark-name">Project Kavach</span></p>
+    <h1 id="tagline">A bangle that calls for help when she can't.</h1>
+    <p class="lede" id="summary"></p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="#parts">See every part</a>
+      <a class="btn btn-ghost" href="#flow">How an SOS travels</a>
+    </div>
+  </div>
+  <div class="hero-stage">
+    <div id="stage" class="stage" aria-label="3D model of the Kavach bangle. Drag to turn it, tap a part to read about it." role="img"></div>
+    <div class="stage-controls" role="group" aria-label="Which bangle">
+      <button type="button" class="seg is-on" data-mode="concept" aria-pressed="true">Final design</button>
+      <button type="button" class="seg" data-mode="prototype" aria-pressed="false">Prototype</button>
+    </div>
+    <p class="stage-hint">Drag to turn it. Tap a label to read about that part.</p>
+  </div>
+</header>
+
+<main>
+  <section class="band" aria-labelledby="why-h">
+    <div class="wrap">
+      <h2 id="why-h">Why we had to build it</h2>
+      <div class="problems" id="problems"></div>
+    </div>
+  </section>
+
+  <section class="band band-alt" aria-labelledby="diff-h">
+    <div class="wrap two">
+      <div>
+        <h2 id="diff-h">What Kavach does differently</h2>
+        <p class="meaning" id="meaning"></p>
+      </div>
+      <ul class="answers" id="answers"></ul>
+    </div>
+  </section>
+
+  <section class="band" id="flow" aria-labelledby="flow-h">
+    <div class="wrap">
+      <h2 id="flow-h">How an SOS travels</h2>
+      <p class="sub">From one press of the pearl to her family's phones, in seconds.</p>
+      <ol class="flow" id="flow-list"></ol>
+    </div>
+  </section>
+
+  <section class="band band-alt" aria-labelledby="stages-h">
+    <div class="wrap">
+      <h2 id="stages-h">From prototype to jewellery</h2>
+      <div class="stages">
+        <figure class="stage-card">
+          <div class="frame frame-light"><img src="img/prototype.jpg" alt="The working prototype: Arduino Nano, SIM800L, NEO-6M GPS, buttons, mic, speaker and battery on a white band, every part labelled" loading="lazy" width="765" height="1024"></div>
+          <figcaption><strong>Today</strong> The working prototype: every module on a wearable band, wired and tested.</figcaption>
+        </figure>
+        <figure class="stage-card">
+          <div class="frame"><img src="img/concept.jpg" alt="The final Kavach bangle in engraved rose gold, with a GPS window, a pearl SOS button and a defence claw" loading="lazy" width="718" height="965"></div>
+          <figcaption><strong>Next</strong> The Kavach bangle: the same electronics hidden in engraved rose gold, with the pearl as the SOS button.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="parts" aria-labelledby="parts-h">
+    <div class="wrap">
+      <h2 id="parts-h">Every part, explained</h2>
+      <p class="sub" id="parts-sub"></p>
+      <nav class="part-index" id="part-index" aria-label="Parts"></nav>
+      <div id="part-list"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p><span class="deva" lang="hi">कवच</span> Project Kavach · <span id="version"></span></p>
+  </div>
+</footer>
+
+<script src="kavach-site.js"></script>
+</body>
+</html>
